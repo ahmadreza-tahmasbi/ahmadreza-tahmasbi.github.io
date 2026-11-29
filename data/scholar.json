@@ -1,0 +1,79 @@
+{
+  "profile": {
+    "scholar_id": "3OH_9tcAAAAJ",
+    "orcid": "0009-0008-6330-8105",
+    "name_variants": ["Tahmasebi", "Tahmasbi"]
+  },
+  "updated": "2026-10-31",
+  "source": "manual",
+  "metrics": {
+    "citations": 9,
+    "h_index": 2,
+    "i10_index": 0
+  },
+  "hidden_titles": [
+    "Hybrid Injection–Volumetric Additive Manufacturing for Rapid Fabrication of Low-Viscosity Multi-Material and Composite Structures"
+  ],
+  "publications": [
+    {
+      "title": "Hybrid injection–volumetric additive manufacturing for rapid fabrication of multi-material and encapsulated reinforced structures in low-viscosity resins",
+      "authors": ["O. Kordi", "A. H. Behravesh", "M. M. Ghafari", "A. Kavian", "A. R. Tahmasebi", "A. A. Milani", "G. Rizvi"],
+      "journal": "Progress in Additive Manufacturing",
+      "details": "11(8), 7139–7160",
+      "date": "2026-05-20",
+      "doi": "10.1007/s40964-026-01720-w",
+      "type": "journal",
+      "citations": 1
+    },
+    {
+      "title": "Screw extrusion-based additive manufacturing of fiber-reinforced high-temperature thermoplastics",
+      "authors": ["H. Amirahmadi", "A. H. Behravesh", "A. Amirahmadi", "I. Ghaderi", "S. K. Hedayati", "A. Tahmasebi", "A. Bakhtiary"],
+      "journal": "Iranian Polymer Journal",
+      "details": "35(3), 483–493",
+      "date": "2026-03-01",
+      "doi": "10.1007/s13726-025-01536-5",
+      "type": "journal",
+      "citations": 4
+    },
+    {
+      "title": "Evaluation of mechanical properties of 3D printed PLA-CF reinforced concrete under Atlantic coastal conditions of Brazil",
+      "authors": ["M. Hematibahar", "M. Kharun", "N. A. Stashevskaya", "A. A. Milani", "A. Tahmasebi", "O. Kordi", "A. Rossi", "C. H. Martins"],
+      "journal": "Discover Civil Engineering",
+      "details": "2(1), 208",
+      "date": "2025-11-25",
+      "url": "https://scholar.google.com/scholar?q=%22Evaluation+of+mechanical+properties+of+3D+printed+PLA-CF+reinforced+concrete%22",
+      "type": "journal",
+      "citations": 1
+    },
+    {
+      "title": "Effect of applying filters on the visual accuracy of parts produced by volumetric additive manufacturing",
+      "authors": ["M. M. Ghaffari", "O. Kordi", "M. A. Yusefi", "A. R. Tahmasebi"],
+      "journal": "Iranian Journal of Manufacturing Engineering",
+      "details": "12(9), 13–24",
+      "date": "2025-11-22",
+      "doi": "10.22034/ijme.2025.529713.2094",
+      "type": "journal",
+      "citations": 0
+    },
+    {
+      "title": "Concrete column performance enhanced by 3D-printed honeycomb, chiral auxetic, and re-entrant lattices via FDM and DLP methods",
+      "authors": ["M. Hematibahar", "R. S. Fediuk", "N. I. Vatin", "A. Milani", "A. Tahmasebi", "O. Kordi", "M. Kharun", "G. R. Fediuk", "A. O. Shangutov", "Y. K. Gitman"],
+      "journal": "Materials Physics and Mechanics",
+      "details": "53(5), 164–180",
+      "date": "2025-10-01",
+      "doi": "10.18149/MPM.5352025_14",
+      "type": "journal",
+      "citations": 0
+    },
+    {
+      "title": "Screw extrusion-based additive manufacturing of polycarbonate, polyether ether ketone (PEEK) and continuous fiber–reinforced PEEK composites",
+      "authors": ["H. Amirahmadi", "A. H. Behravesh", "A. Amirahmadi", "I. Ghaderi", "S. K. Hedayati", "A. Tahmasebi", "A. Bakhtiyari"],
+      "journal": "Preprints.org",
+      "details": "(preprint)",
+      "date": "2024-01-29",
+      "url": "https://www.preprints.org/manuscript/202401.1943",
+      "type": "preprint",
+      "citations": 3
+    }
+  ]
+}
