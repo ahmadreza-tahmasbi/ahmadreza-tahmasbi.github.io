@@ -3,7 +3,29 @@
   // Contact form endpoint (e.g. https://formspree.io/f/xxxxxxx). Leave empty to keep the form hidden.
   var FORM_ENDPOINT = '';
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var root = document.documentElement;
   function $(id) { return document.getElementById(id); }
+
+  // ---------- theme: follows the visitor's clock unless they pick one ----------
+  function clockTheme() { var h = new Date().getHours(); return (h >= 19 || h < 7) ? 'dark' : 'light'; }
+  function chosen() { try { var t = sessionStorage.getItem('theme'); return t === 'dark' || t === 'light' ? t : null; } catch (e) { return null; } }
+  function applyTheme(t, animate) {
+    if (animate && !reduce) { document.body.classList.add('theming'); setTimeout(function () { document.body.classList.remove('theming'); }, 450); }
+    root.setAttribute('data-theme', t);
+    var m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.setAttribute('content', t === 'dark' ? '#0E1318' : '#FAFAF8');
+    var b = $('theme-btn');
+    if (b) { var l = t === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'; b.setAttribute('aria-label', l); b.title = l; }
+    document.dispatchEvent(new Event('themechange'));
+  }
+  applyTheme(chosen() || clockTheme(), false);
+  var tb = $('theme-btn');
+  if (tb) tb.addEventListener('click', function () {
+    var t = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    try { sessionStorage.setItem('theme', t); } catch (e) {}
+    applyTheme(t, true);
+  });
+  setInterval(function () { if (!chosen()) { var t = clockTheme(); if (t !== root.getAttribute('data-theme')) applyTheme(t, true); } }, 300000);
 
   // ---------- mobile menu ----------
   var mb = $('menu-btn'), hdr = document.querySelector('header.top');
@@ -18,17 +40,17 @@
   var links = {};
   document.querySelectorAll('nav.links a').forEach(function (a) {
     var h = a.getAttribute('href') || '';
-    if (h.charAt(0) === '#') links[h.slice(1)] = a;
+    if (h.charAt(0) === '#' && !a.classList.contains('nav-cta')) links[h.slice(1)] = a;
   });
   if ('IntersectionObserver' in window && Object.keys(links).length) {
-    var so = new IntersectionObserver(function (es) {
+    var navObs = new IntersectionObserver(function (es) {
       es.forEach(function (e) {
         if (!e.isIntersecting) return;
         Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
         if (links[e.target.id]) links[e.target.id].setAttribute('aria-current', 'true');
       });
     }, { rootMargin: '-45% 0px -50% 0px' });
-    document.querySelectorAll('section.block').forEach(function (s) { so.observe(s); });
+    document.querySelectorAll('section.block').forEach(function (s) { navObs.observe(s); });
   }
 
   // ---------- copy email ----------
@@ -64,148 +86,210 @@
     });
   }
 
-  // ---------- computed axial lithography, top view ----------
-  // Target: a gear cross-section inside the vial. Forward-project it (Radon transform),
-  // apply a ramp filter, clamp negatives (light cannot be negative), then back-project
-  // one angle at a time. Resin "cures" where the accumulated dose passes a threshold.
+  // ---------- the printer window: computed axial lithography, top view ----------
+  // The target shape is forward-projected (Radon transform), ramp-filtered and clamped
+  // (light cannot be negative), then back-projected one angle at a time. Resin cures
+  // where the accumulated dose passes the threshold that best reproduces the target.
   var cv = $('cal');
   if (!cv) return;
   var ctx = cv.getContext('2d');
-  var N = 168, R = N / 2, A = 90;                  // grid, vial radius (px), projection angles over 180°
-  var target = new Float32Array(N * N), inside = new Uint8Array(N * N);
-  var i, x, y, a;
-  for (y = 0; y < N; y++) for (x = 0; x < N; x++) {
-    var dx = x - R + 0.5, dy = y - R + 0.5, r = Math.hypot(dx, dy), th = Math.atan2(dy, dx);
-    var k = y * N + x;
-    inside[k] = r < R - 1 ? 1 : 0;
-    var tooth = Math.cos(12 * th) > 0.15 ? 1 : 0;            // 12 teeth
-    var outer = tooth ? 0.66 * R : 0.55 * R;
-    var key = Math.abs(dx) < 0.05 * R && dy < 0 && dy > -0.27 * R;  // keyway
-    target[k] = (r < outer && r > 0.2 * R && !key) ? 1 : 0;
-  }
-  var L = N, half = L / 2;                          // detector bins
+  var N = 176, R = N / 2, A = 90, L = N, half = L / 2;
+  var inside = new Uint8Array(N * N), i, x, y, a;
+  for (y = 0; y < N; y++) for (x = 0; x < N; x++) inside[y * N + x] = Math.hypot(x - R + 0.5, y - R + 0.5) < R - 1 ? 1 : 0;
   var cosT = new Float32Array(A), sinT = new Float32Array(A);
   for (a = 0; a < A; a++) { var t = Math.PI * a / A; cosT[a] = Math.cos(t); sinT[a] = Math.sin(t); }
-  var proj = [];                                    // filtered, clamped projections
-  var kernel = [], KW = 40;                         // Ram-Lak spatial kernel
+  var KW = 48, kernel = [];
   for (i = -KW; i <= KW; i++) kernel.push(i === 0 ? 0.25 : (i % 2 ? -1 / (Math.PI * Math.PI * i * i) : 0));
-  for (a = 0; a < A; a++) {
-    var p = new Float32Array(L);
-    for (y = 0; y < N; y++) for (x = 0; x < N; x++) {
-      if (!target[y * N + x]) continue;
-      var s = (x - R + 0.5) * cosT[a] + (y - R + 0.5) * sinT[a] + half;
-      var b = s | 0, f = s - b;
-      if (b >= 0 && b < L - 1) { p[b] += 1 - f; p[b + 1] += f; }
+
+  // shapes are drawn on a small canvas, then read back as a binary mask
+  var mk = document.createElement('canvas'); mk.width = mk.height = N;
+  var mx = mk.getContext('2d', { willReadFrequently: true });
+  var shapes = {
+    gear: function (g) {
+      g.beginPath();
+      for (var k = 0; k <= 720; k++) {
+        var th = k / 720 * Math.PI * 2, r = (Math.cos(12 * th) > 0.15 ? 0.66 : 0.55) * R;
+        g.lineTo(R + r * Math.cos(th), R + r * Math.sin(th));
+      }
+      g.closePath(); g.moveTo(R + 0.2 * R, R); g.arc(R, R, 0.2 * R, 0, Math.PI * 2, true);
+      g.fill('evenodd');
+      g.clearRect(R - 0.05 * R, R - 0.27 * R, 0.1 * R, 0.08 * R);
+    },
+    mesh: function (g) {     // diamond strands of the printed hernia mesh
+      g.save(); g.beginPath(); g.arc(R, R, 0.7 * R, 0, Math.PI * 2); g.clip();
+      g.lineWidth = N * 0.032;
+      var sp = N * 0.15;
+      for (var c = -2 * N; c < 2 * N; c += sp) {
+        g.beginPath(); g.moveTo(c, 0); g.lineTo(c + N, N); g.stroke();
+        g.beginPath(); g.moveTo(c + N, 0); g.lineTo(c, N); g.stroke();
+      }
+      g.restore();
+      g.lineWidth = N * 0.04; g.beginPath(); g.arc(R, R, 0.7 * R, 0, Math.PI * 2); g.stroke();
+    },
+    lattice: function (g) {  // honeycomb lattice inside a ring
+      g.save(); g.beginPath(); g.arc(R, R, 0.68 * R, 0, Math.PI * 2); g.clip();
+      g.lineWidth = N * 0.028;
+      var s = N * 0.085, w = Math.sqrt(3) * s;
+      for (var row = -1; row < N / (1.5 * s) + 1; row++) for (var col = -1; col < N / w + 1; col++) {
+        var cx = col * w + (row % 2 ? w / 2 : 0), cy = row * 1.5 * s;
+        g.beginPath();
+        for (var k = 0; k < 6; k++) { var an = Math.PI / 6 + k * Math.PI / 3; g.lineTo(cx + s * Math.cos(an), cy + s * Math.sin(an)); }
+        g.closePath(); g.stroke();
+      }
+      g.restore();
+      g.lineWidth = N * 0.05; g.beginPath(); g.arc(R, R, 0.68 * R, 0, Math.PI * 2); g.stroke();
+    },
+    mono: function (g) {     // initials
+      g.font = '600 ' + Math.round(N * 0.42) + 'px "Source Serif 4", Georgia, serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('AT', R, R + N * 0.02);
     }
-    var q = new Float32Array(L);
-    for (i = 0; i < L; i++) {
-      var acc = 0;
-      for (var j = -KW; j <= KW; j++) { var m = i - j; if (m >= 0 && m < L) acc += p[m] * kernel[j + KW]; }
-      q[i] = acc > 0 ? acc : 0;
-    }
-    proj.push(q);
-  }
-  // full-rotation dose, to choose a threshold that reproduces the target best
-  function backproject(dose, a) {
+  };
+  var cache = {};
+  function back(dose, proj, a) {
     var q = proj[a];
     for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) {
       var k = y * N + x; if (!inside[k]) continue;
-      var s = (x - R + 0.5) * cosT[a] + (y - R + 0.5) * sinT[a] + half;
-      var b = s | 0, f = s - b;
+      var s = (x - R + 0.5) * cosT[a] + (y - R + 0.5) * sinT[a] + half, b = s | 0, f = s - b;
       if (b >= 0 && b < L - 1) dose[k] += q[b] * (1 - f) + q[b + 1] * f;
     }
   }
-  var full = new Float32Array(N * N);
-  for (a = 0; a < A; a++) backproject(full, a);
-  // threshold: the dose level that misclassifies the fewest voxels
-  var mx = 0;
-  for (i = 0; i < N * N; i++) if (inside[i] && full[i] > mx) mx = full[i];
-  var thr = mx / 2, best = Infinity;
-  for (var tt = 1; tt < 200; tt++) {
-    var t0 = mx * tt / 200, err = 0;
-    for (i = 0; i < N * N; i++) if (inside[i] && ((full[i] >= t0) !== (target[i] === 1))) err++;
-    if (err < best) { best = err; thr = t0; }
+  function build(name) {
+    if (cache[name]) return cache[name];
+    mx.setTransform(1, 0, 0, 1, 0, 0); mx.clearRect(0, 0, N, N); mx.fillStyle = '#000'; mx.strokeStyle = '#000';
+    shapes[name](mx);
+    var d = mx.getImageData(0, 0, N, N).data, target = new Uint8Array(N * N);
+    for (i = 0; i < N * N; i++) target[i] = d[i * 4 + 3] > 127 && inside[i] ? 1 : 0;
+    var proj = [];
+    for (a = 0; a < A; a++) {
+      var p = new Float32Array(L);
+      for (y = 0; y < N; y++) for (x = 0; x < N; x++) {
+        if (!target[y * N + x]) continue;
+        var s = (x - R + 0.5) * cosT[a] + (y - R + 0.5) * sinT[a] + half, b = s | 0, f = s - b;
+        if (b >= 0 && b < L - 1) { p[b] += 1 - f; p[b + 1] += f; }
+      }
+      var q = new Float32Array(L);
+      for (i = 0; i < L; i++) {
+        var acc = 0;
+        for (var j = -KW; j <= KW; j++) { var m = i - j; if (m >= 0 && m < L) acc += p[m] * kernel[j + KW]; }
+        q[i] = acc > 0 ? acc : 0;
+      }
+      proj.push(q);
+    }
+    var full = new Float32Array(N * N);
+    for (a = 0; a < A; a++) back(full, proj, a);
+    var top = 0;
+    for (i = 0; i < N * N; i++) if (inside[i] && full[i] > top) top = full[i];
+    var thr = top / 2, best = Infinity;
+    for (var tt = 1; tt < 240; tt++) {
+      var t0 = top * tt / 240, err = 0;
+      for (i = 0; i < N * N; i++) if (inside[i] && ((full[i] >= t0) !== (target[i] === 1))) err++;
+      if (err < best) { best = err; thr = t0; }
+    }
+    return (cache[name] = { proj: proj, full: full, thr: thr });
   }
 
-  var dose = new Float32Array(N * N), step = 0, raf = 0, last = 0, done = false;
+  var job = null, dose = new Float32Array(N * N), step = 0, raf = 0, last = 0, done = true;
   var img = ctx.createImageData(N, N), off = document.createElement('canvas');
   off.width = off.height = N;
   var offx = off.getContext('2d');
-  var read = $('cal-read');
+  var panel = cv.closest('.printer') || root;
+  var read = $('p-read'), state = $('p-state'), stEl = $('p-st');
 
-  function color(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
-  function hex(c) {
+  function css(name) { return getComputedStyle(panel).getPropertyValue(name).trim(); }
+  function rgb(c, fb) {
     var m = /^#?([0-9a-f]{6})$/i.exec(c);
-    if (!m) return [91, 52, 214];
+    if (!m) return fb;
     var n = parseInt(m[1], 16); return [n >> 16 & 255, n >> 8 & 255, n & 255];
   }
-
   function size() {
     var w = cv.getBoundingClientRect().width || 400, d = Math.min(window.devicePixelRatio || 1, 2);
     cv.width = Math.round(w * d); cv.height = Math.round(w * d);
   }
 
   function draw() {
-    var W = cv.width, s = W / N, hot = hex(color('--hot')), ink = hex(color('--ink'));
-    var px = img.data;
-    for (var k = 0; k < N * N; k++) {
-      var o = k * 4;
+    var W = cv.width, s = W / N, light = rgb(css('--p-light'), [139, 107, 255]), cure = rgb(css('--p-cure'), [238, 242, 245]);
+    var lineC = css('--p-line') || '#253039', textC = css('--p-text') || '#8E9AA4';
+    var px = img.data, thr = job.thr, k, o;
+    for (k = 0; k < N * N; k++) {
+      o = k * 4;
       if (!inside[k]) { px[o + 3] = 0; continue; }
       var v = dose[k] / thr;
-      var c = Math.max(0, Math.min(1, (v - 0.94) / 0.12));   // cured fraction, soft edge
-      var g = Math.min(1, v) * Math.min(1, v) * 150 / 255;   // light glow before curing
+      var c = Math.max(0, Math.min(1, (v - 0.94) / 0.12));
+      var g = Math.min(1, v); g = g * g * 0.62;
       var al = c + (1 - c) * g;
       if (al <= 0) { px[o + 3] = 0; continue; }
       var w = c / al;
-      px[o] = ink[0] * w + hot[0] * (1 - w); px[o + 1] = ink[1] * w + hot[1] * (1 - w); px[o + 2] = ink[2] * w + hot[2] * (1 - w);
+      px[o] = cure[0] * w + light[0] * (1 - w); px[o + 1] = cure[1] * w + light[1] * (1 - w); px[o + 2] = cure[2] * w + light[2] * (1 - w);
       px[o + 3] = Math.round(al * 255);
     }
     offx.putImageData(img, 0, 0);
     ctx.clearRect(0, 0, W, W);
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(off, 0, 0, W, W);
-    // vial wall
-    ctx.strokeStyle = color('--faint'); ctx.lineWidth = Math.max(1, W / 300);
-    ctx.beginPath(); ctx.arc(W / 2, W / 2, (R - 1) * s, 0, Math.PI * 2); ctx.stroke();
-    // current projection: parallel rays across the vial, brightness from the pattern
+    var sc = 0.86, cx = W / 2, rr = (R - 1) * s * sc;   // vial at 86% so the angle scale fits around it
+    ctx.save(); ctx.translate(cx, cx); ctx.scale(sc, sc); ctx.translate(-cx, -cx);
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(off, 0, 0, W, W);
+    ctx.restore();
+    // vial wall and angle scale
+    ctx.strokeStyle = lineC; ctx.lineWidth = Math.max(1, W / 320);
+    ctx.beginPath(); ctx.arc(cx, cx, rr, 0, Math.PI * 2); ctx.stroke();
+    for (var dg = 0; dg < 360; dg += 5) {
+      var an = dg * Math.PI / 180, r0 = rr + W * 0.025, r1 = r0 + (dg % 30 ? W * 0.012 : W * 0.026);
+      ctx.beginPath(); ctx.moveTo(cx + r0 * Math.cos(an), cx + r0 * Math.sin(an)); ctx.lineTo(cx + r1 * Math.cos(an), cx + r1 * Math.sin(an)); ctx.stroke();
+    }
     if (!done && step > 0) {
-      var a = (step - 1) % A, ca = cosT[a], sa = sinT[a], q = proj[a], qmax = 0;
-      for (var i = 0; i < L; i++) if (q[i] > qmax) qmax = q[i];
-      ctx.lineWidth = s * 1.15;
-      for (var bnum = 0; bnum < L; bnum++) {
-        var off2 = bnum - half; if (Math.abs(off2) > R - 2 || q[bnum] <= 0) continue;
-        var len = Math.sqrt(Math.max(0, (R - 1) * (R - 1) - off2 * off2));
-        var cx = W / 2 + off2 * ca * s, cy = W / 2 + off2 * sa * s;
-        ctx.strokeStyle = 'rgba(' + hot.join(',') + ',' + (0.3 * q[bnum] / qmax).toFixed(3) + ')';
-        ctx.beginPath(); ctx.moveTo(cx + sa * len * s, cy - ca * len * s); ctx.lineTo(cx - sa * len * s, cy + ca * len * s); ctx.stroke();
+      // current projection: parallel rays across the vial, brightness from the pattern
+      var a = step - 1, ca = cosT[a], sa = sinT[a], q = job.proj[a], qmax = 0, b;
+      for (b = 0; b < L; b++) if (q[b] > qmax) qmax = q[b];
+      ctx.lineWidth = s * sc * 1.15;
+      for (b = 0; b < L; b++) {
+        var o2 = (b - half) * sc; if (Math.abs(o2) > (R - 2) * sc || q[b] <= 0) continue;
+        var len = Math.sqrt(Math.max(0, rr * rr / (s * s) - o2 * o2));
+        var px0 = cx + o2 * ca * s, py0 = cx + o2 * sa * s;
+        ctx.strokeStyle = 'rgba(' + light.join(',') + ',' + (0.32 * q[b] / qmax).toFixed(3) + ')';
+        ctx.beginPath(); ctx.moveTo(px0 + sa * len * s, py0 - ca * len * s); ctx.lineTo(px0 - sa * len * s, py0 + ca * len * s); ctx.stroke();
       }
     }
-    if (read) read.textContent = 'θ = ' + Math.round(Math.min(step, A) * 180 / A) + '°' + (done ? ', cured' : '');
+    // projector direction marker on the scale
+    var mr = rr + W * 0.065, ma = Math.min(step, A) * Math.PI / A - Math.PI / 2;
+    ctx.fillStyle = done ? textC : 'rgb(' + light.join(',') + ')';
+    ctx.beginPath(); ctx.arc(cx + mr * Math.cos(ma), cx + mr * Math.sin(ma), W * 0.011, 0, Math.PI * 2); ctx.fill();
+    if (read) read.textContent = 'θ ' + Math.round(Math.min(step, A) * 180 / A) + '°';
+    if (state) state.textContent = done ? 'Cured' : 'Exposing';
+    if (stEl) stEl.classList.toggle('done', done);
   }
 
-  function finish() { dose.set(full); step = A; done = true; draw(); }
   function frame(t) {
-    if (t - last > 55) {
+    if (t - last > 45) {
       last = t;
-      if (step < A) { backproject(dose, step); step++; }
-      else { done = true; draw(); return; }
+      if (step < A) { back(dose, job.proj, step); step++; }
+      if (step >= A) { done = true; draw(); return; }
       draw();
     }
     raf = requestAnimationFrame(frame);
   }
-  function play() {
-    cancelAnimationFrame(raf); dose.fill(0); step = 0; done = false; last = 0;
-    if (reduce) { finish(); return; }
+  function print(name, animate) {
+    cancelAnimationFrame(raf);
+    job = build(name);
+    document.querySelectorAll('.p-shapes button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.shape === name ? 'true' : 'false'); });
+    if (!animate || reduce) { dose.set(job.full); step = A; done = true; draw(); return; }
+    dose.fill(0); step = 0; done = false; last = 0;
     raf = requestAnimationFrame(frame);
   }
-  size(); finish();                                   // rests on the cured part until it is seen
+  size(); print('gear', false);                       // rests on the cured part until it is seen
   var started = false;
   if ('IntersectionObserver' in window && !reduce) {
-    new IntersectionObserver(function (es, ob) {
-      if (es[0].isIntersecting && !started) { started = true; ob.disconnect(); play(); }
-    }, { threshold: 0.5 }).observe(cv);
+    var calObs = new IntersectionObserver(function (es) {
+      if (es[0].isIntersecting && !started) { started = true; calObs.disconnect(); print('gear', true); }
+    }, { threshold: 0.4 });
+    calObs.observe(cv);
   }
-  var rp = $('cal-replay'); if (rp) rp.addEventListener('click', function () { reduce = false; play(); });
+  document.querySelectorAll('.p-shapes button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      started = true;
+      var go = function () { print(b.dataset.shape, true); };
+      if (b.dataset.shape === 'mono' && document.fonts && document.fonts.load) document.fonts.load('600 40px "Source Serif 4"').then(go, go); else go();
+    });
+  });
   var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { size(); draw(); }, 120); });
-  if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+  document.addEventListener('themechange', function () { if (job) draw(); });
 })();
