@@ -52,7 +52,7 @@
 
   // ---------- current section in the nav ----------
   var links = {};
-  document.querySelectorAll('nav.links a').forEach(function (a) {
+  document.querySelectorAll('nav.links a, .side nav a').forEach(function (a) {
     var h = a.getAttribute('href') || '';
     if (h.charAt(0) === '#' && !a.classList.contains('nav-cta')) links[h.slice(1)] = a;
   });
@@ -63,8 +63,8 @@
         Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
         if (links[e.target.id]) links[e.target.id].setAttribute('aria-current', 'true');
       });
-    }, { rootMargin: '-45% 0px -50% 0px' });
-    document.querySelectorAll('section.block').forEach(function (s) { navObs.observe(s); });
+    }, { rootMargin: '-25% 0px -65% 0px' });
+    document.querySelectorAll('section.block, .content section, #about').forEach(function (s) { navObs.observe(s); });
   }
 
   // ---------- copy email ----------
