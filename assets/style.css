@@ -11,7 +11,7 @@
   --plate:#07070B;
   --ch:#07070B; --ch-ink:#EFEEF5; --ch-muted:#8E8C9C; --ch-line:#24232F;
   --p-line:#2A2936; --p-text:#8E8C9C; --p-cure:#F3F2F8; --p-light:#8B6BFF;
-  --display:"Bodoni Moda", "Didot", "Bodoni 72", Georgia, serif;
+  --display:"Source Serif 4", Georgia, "Times New Roman", serif;
   --f:"Hanken Grotesk", "Source Serif 4", system-ui, sans-serif;
   --m:"IBM Plex Mono", ui-monospace, Menlo, monospace;
   --gutter:7.5rem;
@@ -314,3 +314,10 @@ td.n{font-variant-numeric:tabular-nums}
 .case-page section.block{padding-block:clamp(3rem,7vw,5rem);border-top:1px solid var(--line);scroll-margin-top:4rem}
 .case-page .sec-sub{color:var(--muted);max-width:40rem;margin-bottom:1.6rem}
 .case-page .lede{font-size:1.15rem;max-width:40rem}
+
+/* headings in Source Serif 4 semibold for legibility */
+h1,h2,.side h1,.content h2,.case-hero h1,.case-page section.block .sec-title,.case-page section.block > .wrap > h2,.tblock b,.next a,.brand{font-weight:600;letter-spacing:-.01em;font-variation-settings:normal}
+.side h1{font-size:2.05rem;line-height:1.12}
+.content h2{font-size:clamp(1.55rem,2.6vw,1.85rem)}
+.pub .yr{font-weight:600;font-variation-settings:normal}
+.mail a{font-weight:400;font-variation-settings:normal}
