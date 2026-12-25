@@ -311,3 +311,6 @@ td.n{font-variant-numeric:tabular-nums}
 
 
 .tblock b{font-variation-settings:"opsz" 18}
+.case-page section.block{padding-block:clamp(3rem,7vw,5rem);border-top:1px solid var(--line);scroll-margin-top:4rem}
+.case-page .sec-sub{color:var(--muted);max-width:40rem;margin-bottom:1.6rem}
+.case-page .lede{font-size:1.15rem;max-width:40rem}
