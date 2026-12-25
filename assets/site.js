@@ -27,6 +27,20 @@
   });
   setInterval(function () { if (!chosen()) { var t = clockTheme(); if (t !== root.getAttribute('data-theme')) applyTheme(t, true); } }, 300000);
 
+  // ---------- header: clear while over the opening chamber ----------
+  var opening = document.querySelector('.opening'), bar = document.querySelector('header.top');
+  if (opening && bar && 'IntersectionObserver' in window) {
+    var headObs = new IntersectionObserver(function (es) { bar.classList.toggle('over', es[0].isIntersecting); }, { rootMargin: '-64px 0px 0px 0px' });
+    headObs.observe(opening);
+  } else if (bar) bar.classList.remove('over');
+
+  // ---------- publications: show each year once ----------
+  var prevYr = '';
+  document.querySelectorAll('.pubs .pub').forEach(function (li) {
+    var y = li.querySelector('.yr'); if (!y) return;
+    var v = y.textContent.trim(); li.classList.toggle('same', v === prevYr); prevYr = v;
+  });
+
   // ---------- mobile menu ----------
   var mb = $('menu-btn'), hdr = document.querySelector('header.top');
   if (mb && hdr) {
@@ -139,10 +153,13 @@
       g.restore();
       g.lineWidth = N * 0.05; g.beginPath(); g.arc(R, R, 0.68 * R, 0, Math.PI * 2); g.stroke();
     },
-    mono: function (g) {     // initials
-      g.font = '600 ' + Math.round(N * 0.42) + 'px "Source Serif 4", Georgia, serif';
-      g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText('AT', R, R + N * 0.02);
+    mono: function (g) {     // monogram in the display face, inside a fine ring
+      g.font = '500 ' + Math.round(N * 0.46) + 'px "Bodoni Moda", Didot, Georgia, serif';
+      g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+      var m = g.measureText('AT'), h = (m.actualBoundingBoxAscent || N * 0.32) - (m.actualBoundingBoxDescent || 0);
+      g.fillText('AT', R, R + h / 2);
+      g.lineWidth = N * 0.018; g.lineJoin = 'round'; g.strokeText('AT', R, R + h / 2);   // thicken the hairlines so they cure
+      g.lineWidth = N * 0.026; g.beginPath(); g.arc(R, R, 0.72 * R, 0, Math.PI * 2); g.stroke();
     }
   };
   var cache = {};
@@ -275,20 +292,22 @@
     dose.fill(0); step = 0; done = false; last = 0;
     raf = requestAnimationFrame(frame);
   }
-  size(); print('gear', false);                       // rests on the cured part until it is seen
-  var started = false;
-  if ('IntersectionObserver' in window && !reduce) {
-    var calObs = new IntersectionObserver(function (es) {
-      if (es[0].isIntersecting && !started) { started = true; calObs.disconnect(); print('gear', true); }
-    }, { threshold: 0.4 });
-    calObs.observe(cv);
+  var started = false, first = 'mono';
+  function begin() {
+    size(); print(first, false);                      // rests on the cured part until it is seen
+    if ('IntersectionObserver' in window && !reduce) {
+      var calObs = new IntersectionObserver(function (es) {
+        if (es[0].isIntersecting && !started) { started = true; calObs.disconnect(); print(first, true); }
+      }, { threshold: 0.4 });
+      calObs.observe(cv);
+    }
   }
+  if (document.fonts && document.fonts.load) {
+    var go1 = false, once = function () { if (!go1) { go1 = true; begin(); } };
+    document.fonts.load('500 40px "Bodoni Moda"').then(once, once); setTimeout(once, 1500);
+  } else begin();
   document.querySelectorAll('.p-shapes button').forEach(function (b) {
-    b.addEventListener('click', function () {
-      started = true;
-      var go = function () { print(b.dataset.shape, true); };
-      if (b.dataset.shape === 'mono' && document.fonts && document.fonts.load) document.fonts.load('600 40px "Source Serif 4"').then(go, go); else go();
-    });
+    b.addEventListener('click', function () { started = true; print(b.dataset.shape, true); });
   });
   var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { size(); draw(); }, 120); });
   document.addEventListener('themechange', function () { if (job) draw(); });
