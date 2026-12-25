@@ -242,17 +242,13 @@
     }
     offx.putImageData(img, 0, 0);
     ctx.clearRect(0, 0, W, W);
-    var sc = 0.86, cx = W / 2, rr = (R - 1) * s * sc;   // vial at 86% so the angle scale fits around it
+    var sc = 0.94, cx = W / 2, rr = (R - 1) * s * sc;   // vial at 86% so the angle scale fits around it
     ctx.save(); ctx.translate(cx, cx); ctx.scale(sc, sc); ctx.translate(-cx, -cx);
     ctx.imageSmoothingEnabled = true; ctx.drawImage(off, 0, 0, W, W);
     ctx.restore();
     // vial wall and angle scale
     ctx.strokeStyle = lineC; ctx.lineWidth = Math.max(1, W / 320);
     ctx.beginPath(); ctx.arc(cx, cx, rr, 0, Math.PI * 2); ctx.stroke();
-    for (var dg = 0; dg < 360; dg += 5) {
-      var an = dg * Math.PI / 180, r0 = rr + W * 0.025, r1 = r0 + (dg % 30 ? W * 0.012 : W * 0.026);
-      ctx.beginPath(); ctx.moveTo(cx + r0 * Math.cos(an), cx + r0 * Math.sin(an)); ctx.lineTo(cx + r1 * Math.cos(an), cx + r1 * Math.sin(an)); ctx.stroke();
-    }
     if (!done && step > 0) {
       // current projection: parallel rays across the vial, brightness from the pattern
       var a = step - 1, ca = cosT[a], sa = sinT[a], q = job.proj[a], qmax = 0, b;
@@ -266,10 +262,6 @@
         ctx.beginPath(); ctx.moveTo(px0 + sa * len * s, py0 - ca * len * s); ctx.lineTo(px0 - sa * len * s, py0 + ca * len * s); ctx.stroke();
       }
     }
-    // projector direction marker on the scale
-    var mr = rr + W * 0.065, ma = Math.min(step, A) * Math.PI / A - Math.PI / 2;
-    ctx.fillStyle = done ? textC : 'rgb(' + light.join(',') + ')';
-    ctx.beginPath(); ctx.arc(cx + mr * Math.cos(ma), cx + mr * Math.sin(ma), W * 0.011, 0, Math.PI * 2); ctx.fill();
     if (read) read.textContent = 'θ ' + Math.round(Math.min(step, A) * 180 / A) + '°';
     if (state) state.textContent = done ? 'Cured' : 'Exposing';
     if (stEl) stEl.classList.toggle('done', done);
@@ -306,9 +298,7 @@
     var go1 = false, once = function () { if (!go1) { go1 = true; begin(); } };
     document.fonts.load('500 40px "Bodoni Moda"').then(once, once); setTimeout(once, 1500);
   } else begin();
-  document.querySelectorAll('.p-shapes button').forEach(function (b) {
-    b.addEventListener('click', function () { started = true; print(b.dataset.shape, true); });
-  });
+  cv.addEventListener('click', function () { started = true; print(first, true); });   // click the vial to print again
   var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { size(); draw(); }, 120); });
   document.addEventListener('themechange', function () { if (job) draw(); });
 })();

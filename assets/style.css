@@ -383,3 +383,14 @@ td.n{font-variant-numeric:tabular-nums}
 
 /* smaller display settings use a low optical size so hairlines hold up */
 .figs dt,.index .yr,.index .res b,.pub .yr,.caps h3,.index-title,.tblock b,.mail a{font-variation-settings:"opsz" 18}
+
+/* calmer edition */
+.pm{color:var(--ink);font-weight:600}
+.cv-one{max-width:34rem;margin-top:1rem}
+.index li{grid-template-columns:5.5rem minmax(0,1.5fr) minmax(0,1fr);align-items:baseline;padding-block:1rem}
+.index h4{margin:0}
+.closing .cols{grid-template-columns:repeat(2,minmax(0,1fr));max-width:44rem}
+@media (max-width:560px){.closing .cols{grid-template-columns:1fr}}
+.vial figcaption{margin-top:1rem}
+.v-stage{cursor:pointer}
+.plate-text .more{display:inline-block;margin-top:.6rem}
