@@ -321,3 +321,15 @@ h1,h2,.side h1,.content h2,.case-hero h1,.case-page section.block .sec-title,.ca
 .content h2{font-size:clamp(1.55rem,2.6vw,1.85rem)}
 .pub .yr{font-weight:600;font-variation-settings:normal}
 .mail a{font-weight:400;font-variation-settings:normal}
+
+/* justified text, desktop and mobile; hyphenation keeps narrow lines even */
+.content p,.content li,.content .news span,.pub h3,.pub .auth,.pub .venue,
+.case-page p,.case-page li,.case-page figcaption,.case-page dd,.case-page td{text-align:justify;text-justify:inter-word;-webkit-hyphens:auto;hyphens:auto;hyphenate-limit-chars:7 3 3}
+.content .mail,.content .metrics,.side p,.side .title,.crumbs,.label,.tblock small,.btns,.case-page .status{text-align:left;hyphens:manual}
+@media (max-width:960px){.side .title{text-align:center}}
+.pub h3 a,.mail a,.content .foot{hyphens:manual}
+@media (max-width:560px){
+  .news li{grid-template-columns:1fr;gap:.1rem;padding-block:.6rem}
+  .hello{font-size:1.04rem;line-height:1.7}
+  .content .inner{padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+}
