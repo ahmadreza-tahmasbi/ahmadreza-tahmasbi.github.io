@@ -298,7 +298,7 @@
     var go1 = false, once = function () { if (!go1) { go1 = true; begin(); } };
     document.fonts.load('500 40px "Bodoni Moda"').then(once, once); setTimeout(once, 1500);
   } else begin();
-  cv.addEventListener('click', function () { started = true; print(first, true); });   // click the vial to print again
+  (cv.closest('.seal') || cv).addEventListener('click', function () { started = true; print(first, true); });   // click the vial to print again
   var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { size(); draw(); }, 120); });
   document.addEventListener('themechange', function () { if (job) draw(); });
 })();
